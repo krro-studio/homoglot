@@ -17,7 +17,7 @@
   :build
   {:deps {io.github.clojure/tools.build {:mvn/version "0.10.13"}
           io.github.huixiangchen0314/clj-build-template
-          {:git/sha "7b4925bd4cf6c21d3014aa6366aa99d29206f7c2"}}
+          {:git/sha "bbfd5598db169bd817c66cf0413d272bdb93df6b"}}
    :ns-default build}
 
   :dev

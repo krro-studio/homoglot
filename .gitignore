@@ -9,4 +9,5 @@ dist/
 .idea/
 .nrepl-port
 .clj-kondo/
-homunculus.iml
+*.iml
+pom.xml

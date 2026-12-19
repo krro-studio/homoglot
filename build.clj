@@ -9,6 +9,7 @@
              :main 'top.kzre.homoglot.cli.core
              :src-dirs ["src" ]
              :resource-dirs ["resources"]
+             :description "Compile clojure dsl to multi-backend formly."
              :licenses
              [[:license
                [:name "Eclipse Public License 1.0"]
