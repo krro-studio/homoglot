@@ -12,8 +12,8 @@
              :description "Compile clojure dsl to multi-backend formly."
              :licenses
              [[:license
-               [:name "Eclipse Public License 1.0"]
-               [:url "https://opensource.org/license/epl-1-0/"]]]})
+               [:name "Eclipse Public License 2.0"]
+               [:url "https://opensource.org/license/epl-2-0/"]]]})
 
 (def root-pom-path "pom.xml")
 
