@@ -1,0 +1,106 @@
+
+(ns top.kzre.homoglot.compilers.firstorder
+(:require
+ [top.kzre.homoglot.core.ir1.api :as ir1]
+ [top.kzre.homoglot.core.ir1.polyfill-meta :as pm]
+ [top.kzre.homoglot.core.ir2.api :as ir2]
+ [top.kzre.homoglot.core.ir2.node :as n]
+ [top.kzre.homoglot.core.ir2.pass.alias :as alias]
+ [top.kzre.homoglot.core.ir2.pass.check.api :as check]
+ [top.kzre.homoglot.core.ir2.pass.cleanup :as cleanup]
+ [top.kzre.homoglot.core.ir2.pass.constraint.api :as constraint]
+ [top.kzre.homoglot.core.ir2.pass.fold.core :as fold]
+ [top.kzre.homoglot.core.ir2.pass.ho-elim.api :as ho-elim]
+ [top.kzre.homoglot.core.ir2.pass.infer.api :as infer]
+ [top.kzre.homoglot.core.ir2.pass.inline.api :as inline]
+ [top.kzre.homoglot.core.ir2.pass.lambda-elim.api :as lambda-elim]
+ [top.kzre.homoglot.core.ir2.pass.mark-trait :as mark-trait]
+ [top.kzre.homoglot.core.ir2.pass.module.api :as module]
+ [top.kzre.homoglot.core.ir2.pass.protocol :as tp]
+ [top.kzre.homoglot.core.ir2.pass.recur-elim.api :as recur-elim]
+ [top.kzre.homoglot.core.ir2.transform.rename.rename :as rename]
+ [top.kzre.homoglot.internal.module-unit :as mu]
+ [top.kzre.homoglot.internal.protocol :as p]))
+
+
+(defn solve-fold
+  "循环执行 clear → solve → fold，直到 fold 不再改变节点。
+   退出时返回 solved（保留类型）。"
+  [nodes ctx]
+  (let [frontend (p/frontend ctx)
+        backend (p/backend ctx)
+        folder (tp/folder backend)
+        solve (fn [n] (constraint/solve n ctx))
+        fold* (fn [n] (fold/fold n (fold/make-context ctx frontend backend folder)))
+        ;clear (fn [n] (mapv ty/clear-type n))
+        ]
+    (loop [current nodes]
+      (let [
+            ;; 不需要清理类型，约束求解残留旧的是安全的，约束变量不会刷新，前提是正确区分前向的和推导的
+            ;cleared (clear current)
+            solved  (solve current)
+            {:keys [nodes changed?]}  (fold* solved)]
+        (if (not changed?)
+          solved
+          (recur nodes))))))
+
+(defn- cleanup [nodes]
+  (-> nodes
+      (cleanup/elim-high-order)
+      (cleanup/elim-inline)
+      (cleanup/elim-polymorphic)))
+
+(defrecord TypedCompiler []
+  p/ICompiler
+  ;; 模块编译
+  (compile [_ raw-forms ctx]
+    (let [{:keys [asts ns-sym]} (ir1/lower raw-forms (ir1/make-env ctx))
+          unit (mu/make-module-unit ns-sym)
+          ir1s' (pm/polyfill-nodes asts)
+          ir2s (ir2/lower-nodes ir1s' ctx)
+          ir2s' (rename/rename ir2s)
+          ir2s'' (alias/alias-nodes ir2s' ctx)
+          unit1 (module/collect-symbols ir2s'' ctx unit)
+          _ (p/set-module-unit! ctx unit1)
+          traited    (mark-trait/mark ir2s'')   ;; 分析标记
+          inlined    (inline/inline traited (inline/make-env ctx))  ;; 执行内联
+          no-ho      (ho-elim/elim inlined (ho-elim/make-env ctx))
+          ;; 闭包消除可能引入新的高阶/泛型函数
+          no-closure (lambda-elim/elim no-ho (lambda-elim/make-env ctx))
+          inlined2    (inline/inline no-closure (inline/make-env ctx))  ;; 执行内联
+          no-ho2      (ho-elim/elim inlined2 (ho-elim/make-env ctx))
+          no-recur   (recur-elim/elim no-ho2)
+          inferred   (infer/infer no-recur (infer/make-env  ctx))
+          ;solved     (solve/process inferred (solve/make-context ctx frontend backend))
+          solved     (solve-fold inferred ctx)
+          ;mutable    (mut/analyze solved)
+          unit2      (module/collect-symbols solved ctx unit1)
+          unit3      (assoc unit2 :nodes solved)]
+      (p/set-module-unit! ctx unit3)
+      unit3))
+
+  (compile-module [_ unit context]
+    (let [roots   (mu/module-nodes unit)
+          cleaned (cleanup roots)
+          emitter (p/emitter context)
+          checked   (check/check cleaned (check/make-env context))
+          result    (p/emit emitter checked context {:unit unit})]
+      result))
+
+  ;; 全局链接
+  (link [_ context]
+    (let [all-units (p/all-module-units context)
+          roots (vec (mapcat mu/module-nodes all-units))
+          emitter (p/emitter context)
+          roots1 (vec (remove n/ns-node? roots))
+          cleaned (cleanup roots1)
+          ;; 最终类型检查
+          checked   (check/check cleaned (check/make-env context))
+          ;; 代码生成
+          result    (p/emit emitter checked context {})]
+      result)))
+
+(defonce ^:private compiler* (->TypedCompiler))
+
+
+(defn compiler [] compiler*)

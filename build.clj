@@ -3,9 +3,9 @@
     [top.kzre.clj-build-template.simple :as tpl]))
 
 (def params {:template (tpl/create-template)
-             :artifact "homunculus"
+             :artifact "homoglot"
              :version "0.1.0"
-             :main 'top.kzre.homunculus.cli.core
+             :main 'top.kzre.homoglot.cli.core
              :src-dirs ["src" ]
              :resource-dirs ["resources"]})
 

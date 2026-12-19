@@ -1,1 +1,0 @@
-(ns top.kzre.homunculus.frontend.clojure.frontend)

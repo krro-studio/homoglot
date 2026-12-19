@@ -1,9 +1,8 @@
 {:paths ["src" "resources"
          ;; for java repl
-        ;"target/classes"
+        "target/classes"
          ]
  :deps {org.clojure/clojure {:mvn/version "1.11.1"}
-        top.kzre/krro-core {:mvn/version "0.1.0"}
         org.clojure/tools.cli {:mvn/version "1.1.230"}
         }
 
@@ -21,4 +20,4 @@
 
  :mvn/repos {"central" {:url "https://repo1.maven.org/maven2/"}
              "clojars" {:url "https://repo.clojars.org/"}}
- :main top.kzre.homunculus.cli.core}
+ :main top.kzre.homoglot.cli.core}

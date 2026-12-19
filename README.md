@@ -1,6 +1,6 @@
-# Homunculus (cljh)
+# Homoglot (cljh)
 
-Homunculus 是多编译管线架构的、面向多后端的源到源（source-to-source）编译器。旨在将 Clojure 风格的 DSL 编译到其他语言，以结合 Clojure 的范式和目标语言的生态。
+Homoglot 是多编译管线架构的、面向多后端的源到源（source-to-source）编译器。旨在将 Clojure 风格的 DSL 编译到其他语言，以结合 Clojure 的范式和目标语言的生态。
 
 ## 快速开始
 

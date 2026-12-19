@@ -1,0 +1,7 @@
+(ns top.kzre.homoglot.core.ir2.forms.param
+  (:require [top.kzre.homoglot.core.ir2.core :as ir2]
+            [top.kzre.homoglot.core.ir2.node :as n2]))
+
+(defmethod ir2/lower-ast :param [node _env]
+  ;; IR1 Param 节点 → IR2 Param 节点
+  [(n2/make-param (:name node) {} (:meta node))])
