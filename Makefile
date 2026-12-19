@@ -1,4 +1,4 @@
-.PHONY: clean uber run
+.PHONY: clean uber run test
 
 all: clean compile-java compile-clj jar install uber
 
@@ -10,6 +10,9 @@ compile-clj:
 
 compile-java:
 	clj -T:build compile-java
+
+test:
+	clj -M:test
 
 jar:
 	clj -T:build jar

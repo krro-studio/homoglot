@@ -1,16 +1,25 @@
 (ns build
   (:require
-    [top.kzre.clj-build-template.simple :as tpl]))
+    [top.kzre.clj-build-template.simple :as tpl]
+    [clojure.tools.build.api :as b]))
 
 (def params {:template (tpl/create-template)
              :artifact "homoglot"
-             :version "0.1.0"
+             :version "0.1.0-SNAPSHOT"
              :main 'top.kzre.homoglot.cli.core
              :src-dirs ["src" ]
-             :resource-dirs ["resources"]})
+             :resource-dirs ["resources"]
+             :licenses
+             [[:license
+               [:name "Eclipse Public License 1.0"]
+               [:url "https://opensource.org/license/epl-1-0/"]]]})
+
+(def root-pom-path "pom.xml")
+
 
 (defn clean [_]
-      (tpl/clean))
+      (tpl/clean)
+      (b/delete {:path root-pom-path}))
 
 (defn compile-java [_]
       (tpl/compile-java params))
@@ -19,7 +28,10 @@
       (tpl/compile-clj params))
 
 (defn jar [_]
-      (tpl/jar params))
+      (tpl/jar params)
+      (b/copy-file {:src
+                    "target/classes/META-INF/maven/top.kzre/homoglot/pom.xml"
+                    :target root-pom-path}))
 
 
 (defn install [_]

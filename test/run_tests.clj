@@ -2,7 +2,8 @@
   (:require
    [clojure.java.io :as io]
    [clojure.string :as str]
-   [clojure.test :as t]))
+   [clojure.test :as t])
+  (:import (java.io File)))
 
 (defn find-test-namespaces []
   (let [test-dir (io/file "test")
@@ -11,9 +12,11 @@
             (when (and (.isFile f)
                        (.endsWith (.getName f) "_test.clj"))
               (let [path (.getPath f)
-                    ;; 去掉 "test/" 前缀和 ".clj" 后缀
-                    ns-path (subs path 5 (- (count path) 4))
-                    ns-sym  (symbol (str/replace ns-path "/" "."))]
+                    ns-sym (-> path
+                               (subs 5 (- (count path) 4))
+                               (str/replace (str (File/separatorChar)) ".")
+                               (str/replace "_" "-")
+                               (symbol))]
                 ns-sym)))
           files)))
 
